@@ -1122,9 +1122,11 @@ function sheetBud(id){
    (list.length?'<div class="list" style="background:var(--surface-2)">'+list.map(function(t){return '<div class="row"><div class="rmain"><div class="rt">'+esc(t.note||r.name)+'</div><div class="rs">'+(r.owner==="common"&&isCouple()&&t.owner!=="common"?'<span class="tag g">'+esc(uname(t.owner))+"</span>":"")+esc(dDate(t.date).toLocaleDateString("es-ES",{day:"numeric",month:"short"}))+'</div></div><div class="ramt num"><div class="a">−'+esc(eur(t.amount))+'</div></div><button class="xdel" data-a="buddel" data-id="'+t.id+'" aria-label="Borrar">×</button></div>'}).join("")+"</div>":'<p class="note" style="margin:0">Aún no hay compras este mes.</p>')+
    '<div class="sheet-actions"><button class="btn ghost block" data-a="budedit" data-id="'+r.id+'">Editar presupuesto</button><button class="btn ghost block" data-a="close">Cerrar</button></div></div>';
 }
-function bankCalc(V,u){var m=NOWM,po=0,pi=0;S.rec.forEach(function(r){if(!active(r,m))return;if(r.bud&&r.type==="expense"){var sp=sum(budList(r,m).map(function(t){return t.amount*pt(t,u)}));po+=Math.max(0,r.amount*pt(r,u,m)-sp);return}if(isPaid(r,m))return;var v=r.amount*pt(r,u,m);if(!v)return;if(r.type==="income")pi+=v;else po+=v});return {po:po,pi:pi,res:V-po+pi}}
-function bankPrev(V){if(isNaN(V))return "";var c=bankCalc(V,UI.user),l=[];if(c.po>0.004)l.push("Falta por pagar "+eur(c.po));if(c.pi>0.004)l.push("Falta por cobrar "+eur(c.pi));
-  return (l.length?esc(l.join(" · "))+"<br>":"")+"Te quedará <b>"+esc((c.res<0?"−":"")+eur(Math.abs(c.res)))+"</b>"+(l.length?'<br><span style="font-size:13px">Marca en Fijos lo que ya hayas pagado o cobrado.</span>':"")}
+function bankCalc(V,u){var m=NOWM,po=0,pi=0,pb=0,bl=[];S.rec.forEach(function(r){if(!active(r,m))return;if(r.bud&&r.type==="expense"){var sp=sum(budList(r,m).map(function(t){return t.amount*pt(t,u)})),q=Math.max(0,r.amount*pt(r,u,m)-sp);if(q>0.004){pb+=q;bl.push([r.name,q])}return}if(isPaid(r,m))return;var v=r.amount*pt(r,u,m);if(!v)return;if(r.type==="income")pi+=v;else po+=v});return {po:po,pi:pi,pb:pb,bl:bl,res:V-po-pb+pi}}
+function bankPrev(V){if(isNaN(V))return "";var c=bankCalc(V,UI.user),l=["Tienes "+eur(V)];
+  c.bl.forEach(function(b){l.push("Para "+b[0].toLowerCase()+" −"+eur(b[1]))});
+  if(c.po>0.004)l.push("Fijos sin pagar −"+eur(c.po));if(c.pi>0.004)l.push("Falta por cobrar +"+eur(c.pi));
+  return esc(l.join("\n")).replace(/\n/g,"<br>")+"<br>Te quedará <b>"+esc((c.res<0?"−":"")+eur(Math.abs(c.res)))+"</b>"+(c.po>0.004||c.pi>0.004?'<br><span style="font-size:13px">Si ya está pagado o cobrado, márcalo en Fijos y vuelve a ajustar.</span>':"")}
 function saldoHtml(u,d){
   var aj=adjOf(u,NOWM),chev='<span class="chev-r">'+CHEV_SM+"</span>";
   if(!aj)return '<button class="link-card" data-a="saldo"><div class="bub">🏦</div><div class="rmain"><div class="rt">Ajustar a mi banco</div></div>'+chev+"</button>";
